@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>クレセントアイル相棒</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-row">
+      <div class="app-title">🌙 クレセントアイル相棒</div>
+      <div class="area-switch">
+        <button class="area-btn" id="btnSouth" onclick="setArea('south')">南征編</button>
+        <button class="area-btn active" id="btnNorth" onclick="setArea('north')">北征編</button>
+      </div>
+    </div>
+    <div class="timer-strip" id="timerStrip">
+      <div class="timer-info"><span class="timer-label">30分バフ</span><span class="timer-val" id="timerDisplay">30:00</span></div>
+      <div class="timer-actions">
+        <button class="mini-btn primary" id="timerToggleBtn" onclick="toggleTimer()">開始</button>
+        <button class="mini-btn" onclick="resetTimer()">戻す</button>
+        <button class="mini-btn" id="wakeBtn" onclick="toggleWakeLock()">☀️</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="tab-ce" class="tab-panel active">
+      <input type="text" id="ceSearch" class="search-input" placeholder="CE名・湧かせモブで検索..." oninput="renderCE()" />
+      <div class="filter-row" id="ceFilters">
+        <button class="chip active" onclick="setAttrFilter('all',this)">すべて</button>
+        <button class="chip" onclick="setAttrFilter('炎',this)">🔥炎</button>
+        <button class="chip" onclick="setAttrFilter('氷',this)">❄️氷</button>
+        <button class="chip" onclick="setAttrFilter('風',this)">🌪️風</button>
+        <button class="chip" onclick="setAttrFilter('雷',this)">⚡雷</button>
+      </div>
+      <div id="ceList"></div>
+    </section>
+
+    <section id="tab-chest" class="tab-panel">
+      <div class="section-title"><span>トレジャーサーチ残数</span><button class="mini-btn" onclick="resetChests()">リセット</button></div>
+      <div class="counter-grid">
+        <div class="counter-box">
+          <div class="muted">🪙 銀箱 残り</div><div class="counter-num" id="silverCount">0</div>
+          <div class="counter-btns"><button onclick="addCount('silver',-1)">−</button><button onclick="addCount('silver',1)">＋</button></div>
+        </div>
+        <div class="counter-box">
+          <div class="muted">📦 銅箱 残り</div><div class="counter-num" id="bronzeCount">0</div>
+          <div class="counter-btns"><button onclick="addCount('bronze',-1)">−</button><button onclick="addCount('bronze',1)">＋</button></div>
+        </div>
+      </div>
+      <div class="section-title"><span>巡回チェック</span></div>
+      <div id="chestChecklist"></div>
+      <div class="card note">
+        <strong style="color:var(--gold)">💡 30分バフ（ナレッジクリスタル周囲）</strong><br>
+        ナイトLv2(軽減) / モンクLv3(移動) / 詩人Lv2(経験値) / 踊り子Lv2(与ダメ)
+      </div>
+    </section>
+
+    <section id="tab-growth" class="tab-panel">
+      <div class="stat-banner">
+        <div><div class="muted">サポジョブマスター</div><div class="big"><span id="masterCount">0</span> / <span id="masterTotal">23</span></div></div>
+        <div style="text-align:right"><div style="font-size:12px;color:var(--gold)">永続バフ合計</div><div class="big" style="color:var(--gold)">+<span id="buffPercent">0</span>%</div></div>
+      </div>
+      <div class="section-title"><span>タップで★マスター切替</span></div>
+      <div class="job-grid" id="jobGrid"></div>
+      <div class="section-title"><span>貨幣シミュレーター</span></div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field"><label>所持数</label><input type="number" id="curCoin" value="0" min="0" oninput="calcCoins()" /></div>
+          <div class="field"><label>目標数</label><input type="number" id="goalCoin" value="20000" min="0" oninput="calcCoins()" /></div>
+        </div>
+        <div class="filter-row">
+          <button class="chip" onclick="setGoal(1000)">銀/白銀(1000)</button>
+          <button class="chip" onclick="setGoal(1600)">金/白金(1600)</button>
+          <button class="chip" onclick="setGoal(20000)">防具5部位(20000)</button>
+        </div>
+        <div class="result-box" id="coinResult"></div>
+      </div>
+    </section>
+
+    <section id="tab-tools" class="tab-panel">
+      <div class="section-title"><span>チェーン狩り 適正Lv計算</span></div>
+      <div class="card">
+        <div class="form-grid">
+          <div class="field"><label>自分のナレッジLv</label><input type="number" id="myLv" value="20" min="1" max="40" oninput="calcChain()" /></div>
+          <div class="field"><label>PT人数</label>
+            <select id="ptSize" onchange="calcChain()">
+              <option value="1">1人</option><option value="2">2人</option><option value="3">3人</option><option value="4" selected>4人</option>
+              <option value="5">5人</option><option value="6">6人</option><option value="7">7人</option><option value="8">8人</option>
+            </select>
+          </div>
+        </div>
+        <div class="result-box" id="chainResult"></div>
+      </div>
+      <div class="section-title"><span>シャウト定型マクロ</span></div>
+      <div id="macroList"></div>
+      <div class="section-title"><span>データ引き継ぎ</span></div>
+      <div class="card form-grid" style="margin-bottom:0">
+        <button class="full-btn" onclick="exportData()">バックアップ保存</button>
+        <button class="full-btn" onclick="importData()">データ復元</button>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('ce',this)"><span class="ico">⚔️</span><span>CE</span></button>
+    <button class="nav-btn" onclick="switchTab('chest',this)"><span class="ico">🗺️</span><span>宝箱</span></button>
+    <button class="nav-btn" onclick="switchTab('growth',this)"><span class="ico">⭐</span><span>育成</span></button>
+    <button class="nav-btn" onclick="switchTab('tools',this)"><span class="ico">🛠️</span><span>便利</span></button>
+  </nav>
+  <div class="toast" id="toast"></div>
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
